@@ -1,4 +1,6 @@
-/// Application-wide constants, spacing tokens, and future API configuration.
+import 'package:flutter/foundation.dart';
+
+/// Application-wide constants, spacing tokens, and Next.js API configuration.
 class AppConstants {
   AppConstants._();
 
@@ -6,10 +8,19 @@ class AppConstants {
   static const String appTagline = 'Cravings delivered fresh & fast';
   static const String appVersion = '1.0.0';
 
-  // Future Node.js + Express + MongoDB API base URL
-  static const String apiBaseUrl = 'https://api.hungryred.example.com/api/v1';
-  static const Duration apiConnectTimeout = Duration(seconds: 15);
-  static const Duration apiReceiveTimeout = Duration(seconds: 15);
+  /// Unified Next.js API base URL shared by Flutter & React Admin.
+  /// Override at build/run time via `--dart-define=API_BASE_URL=...`.
+  static String get apiBaseUrl {
+    const envUrl = String.fromEnvironment('API_BASE_URL');
+    if (envUrl.isNotEmpty) return envUrl;
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      return 'http://10.0.2.2:3000/api/v1';
+    }
+    return 'http://localhost:3000/api/v1';
+  }
+
+  static const Duration apiConnectTimeout = Duration(seconds: 4);
+  static const Duration apiReceiveTimeout = Duration(seconds: 8);
 
   // SharedPreferences keys
   static const String prefSelectedLocation = 'selected_delivery_location';

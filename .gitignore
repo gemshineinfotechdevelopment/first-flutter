@@ -46,3 +46,11 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Node / Next.js Backend / React Admin
+**/node_modules/
+backend/.next/
+backend/out/
+backend/.env*.local
+admin/dist/
+admin/.env*.local

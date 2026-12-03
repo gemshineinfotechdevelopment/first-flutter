@@ -24,18 +24,34 @@ class HomeCatalogData {
 }
 
 /// Service handling food, category, and restaurant data retrieval.
-/// Currently serves curated local data; structured to swap directly to Dio endpoints.
+/// Fetches live data from the Next.js `/home/catalog` endpoint and gracefully
+/// falls back to [MockData] if the local API server is offline.
 class FoodService {
   const FoodService(this._apiClient);
 
-  // Kept injected for future Node.js + Express + MongoDB GET calls, e.g.
-  // `_apiClient.get('/home/catalog')`.
-  // ignore: unused_field
   final ApiClient _apiClient;
 
   Future<HomeCatalogData> fetchHomeCatalog() async {
-    // Simulates an asynchronous network call without blocking widget tests excessively.
-    await Future<void>.delayed(const Duration(milliseconds: 150));
+    try {
+      final response = await _apiClient.get<Map<String, dynamic>>(
+        '/home/catalog',
+      );
+      final data = response.data;
+      if (data != null) {
+        return HomeCatalogData(
+          banners: _parseList(data['banners'], BannerModel.fromJson),
+          categories: _parseList(data['categories'], CategoryModel.fromJson),
+          restaurants: _parseList(
+            data['restaurants'],
+            RestaurantModel.fromJson,
+          ),
+          foodItems: _parseList(data['foodItems'], FoodItemModel.fromJson),
+          locations: _parseList(data['locations'], LocationModel.fromJson),
+        );
+      }
+    } catch (_) {
+      // Fallback to local mock catalog when Next.js API is not running.
+    }
 
     return const HomeCatalogData(
       banners: MockData.banners,
@@ -44,5 +60,16 @@ class FoodService {
       foodItems: MockData.foodItems,
       locations: MockData.locations,
     );
+  }
+
+  List<T> _parseList<T>(
+    Object? raw,
+    T Function(Map<String, dynamic>) mapper,
+  ) {
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map<String, dynamic>>()
+        .map(mapper)
+        .toList();
   }
 }
