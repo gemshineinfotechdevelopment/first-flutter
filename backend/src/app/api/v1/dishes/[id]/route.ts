@@ -1,5 +1,6 @@
 import { errorWithCors, jsonWithCors, optionsResponse } from '@/lib/cors';
-import { getDb } from '@/lib/store';
+import { prisma } from '@/lib/prisma';
+import { serializeFoodItem } from '@/lib/serializers';
 
 export async function OPTIONS() {
   return optionsResponse();
@@ -22,33 +23,35 @@ export async function PATCH(
       badgeLabel: string;
     }>;
 
-    const db = getDb();
-    const dish = db.foodItems.find((item) => item.id === id);
-    if (!dish) {
+    const existing = await prisma.foodItem.findUnique({ where: { id } });
+    if (!existing) {
       return errorWithCors('Dish not found.', 404);
     }
 
-    Object.assign(dish, {
-      ...(body.name !== undefined ? { name: body.name.trim() } : {}),
-      ...(body.price !== undefined ? { price: Number(body.price) } : {}),
-      ...(body.originalPrice !== undefined
-        ? {
-            originalPrice:
-              body.originalPrice === null ? undefined : Number(body.originalPrice),
-          }
-        : {}),
-      ...(body.isVeg !== undefined ? { isVeg: body.isVeg } : {}),
-      ...(body.isSpecial !== undefined ? { isSpecial: body.isSpecial } : {}),
-      ...(body.isRecommended !== undefined
-        ? { isRecommended: body.isRecommended }
-        : {}),
-      ...(body.isTrending !== undefined ? { isTrending: body.isTrending } : {}),
-      ...(body.badgeLabel !== undefined
-        ? { badgeLabel: body.badgeLabel.trim() || undefined }
-        : {}),
+    const dish = await prisma.foodItem.update({
+      where: { id },
+      data: {
+        ...(body.name !== undefined ? { name: body.name.trim() } : {}),
+        ...(body.price !== undefined ? { price: Number(body.price) } : {}),
+        ...(body.originalPrice !== undefined
+          ? {
+              originalPrice:
+                body.originalPrice === null ? null : Number(body.originalPrice),
+            }
+          : {}),
+        ...(body.isVeg !== undefined ? { isVeg: body.isVeg } : {}),
+        ...(body.isSpecial !== undefined ? { isSpecial: body.isSpecial } : {}),
+        ...(body.isRecommended !== undefined
+          ? { isRecommended: body.isRecommended }
+          : {}),
+        ...(body.isTrending !== undefined ? { isTrending: body.isTrending } : {}),
+        ...(body.badgeLabel !== undefined
+          ? { badgeLabel: body.badgeLabel.trim() || null }
+          : {}),
+      },
     });
 
-    return jsonWithCors({ dish });
+    return jsonWithCors({ dish: serializeFoodItem(dish) });
   } catch {
     return errorWithCors('Invalid dish update payload.');
   }
@@ -59,13 +62,12 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> },
 ) {
   const { id } = await context.params;
-  const db = getDb();
-  const idx = db.foodItems.findIndex((item) => item.id === id);
+  const existing = await prisma.foodItem.findUnique({ where: { id } });
 
-  if (idx === -1) {
+  if (!existing) {
     return errorWithCors('Dish not found.', 404);
   }
 
-  const [removed] = db.foodItems.splice(idx, 1);
-  return jsonWithCors({ deleted: removed });
+  const removed = await prisma.foodItem.delete({ where: { id } });
+  return jsonWithCors({ deleted: serializeFoodItem(removed) });
 }

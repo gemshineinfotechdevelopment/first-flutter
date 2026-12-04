@@ -1,5 +1,6 @@
 import { errorWithCors, jsonWithCors, optionsResponse } from '@/lib/cors';
-import { getDb } from '@/lib/store';
+import { prisma } from '@/lib/prisma';
+import { serializeCategory } from '@/lib/serializers';
 
 export async function OPTIONS() {
   return optionsResponse();
@@ -10,13 +11,12 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> },
 ) {
   const { id } = await context.params;
-  const db = getDb();
-  const idx = db.categories.findIndex((item) => item.id === id);
+  const existing = await prisma.category.findUnique({ where: { id } });
 
-  if (idx === -1) {
+  if (!existing) {
     return errorWithCors('Category not found.', 404);
   }
 
-  const [removed] = db.categories.splice(idx, 1);
-  return jsonWithCors({ deleted: removed });
+  const removed = await prisma.category.delete({ where: { id } });
+  return jsonWithCors({ deleted: serializeCategory(removed) });
 }

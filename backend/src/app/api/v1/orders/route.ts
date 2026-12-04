@@ -1,13 +1,18 @@
 import { errorWithCors, jsonWithCors, optionsResponse } from '@/lib/cors';
-import { getDb } from '@/lib/store';
+import { prisma } from '@/lib/prisma';
+import { serializeOrder } from '@/lib/serializers';
+
+export const dynamic = 'force-dynamic';
 
 export async function OPTIONS() {
   return optionsResponse();
 }
 
 export async function GET() {
-  const db = getDb();
-  return jsonWithCors({ orders: db.orders });
+  const orders = await prisma.order.findMany({
+    orderBy: { createdAt: 'desc' },
+  });
+  return jsonWithCors({ orders: orders.map(serializeOrder) });
 }
 
 export async function POST(request: Request) {
@@ -25,21 +30,20 @@ export async function POST(request: Request) {
       return errorWithCors('customerName and itemsSummary are required.');
     }
 
-    const db = getDb();
-    const order = {
-      id: `ORD-${Math.floor(1050 + Math.random() * 8900)}`,
-      customerName: body.customerName.trim(),
-      customerPhone: body.customerPhone?.trim() || '+91 90000 00000',
-      address: body.address?.trim() || '12, MG Road, Bengaluru',
-      restaurantName: body.restaurantName?.trim() || 'Hungry Red Kitchen',
-      itemsSummary: body.itemsSummary.trim(),
-      totalAmount: Number(body.totalAmount ?? 0),
-      status: 'Pending' as const,
-      createdAt: new Date().toISOString(),
-    };
+    const order = await prisma.order.create({
+      data: {
+        id: `ORD-${Math.floor(1050 + Math.random() * 8900)}`,
+        customerName: body.customerName.trim(),
+        customerPhone: body.customerPhone?.trim() || '+91 90000 00000',
+        address: body.address?.trim() || '12, MG Road, Bengaluru',
+        restaurantName: body.restaurantName?.trim() || 'Hungry Red Kitchen',
+        itemsSummary: body.itemsSummary.trim(),
+        totalAmount: Number(body.totalAmount ?? 0),
+        status: 'Pending',
+      },
+    });
 
-    db.orders.unshift(order);
-    return jsonWithCors({ order }, 201);
+    return jsonWithCors({ order: serializeOrder(order) }, 201);
   } catch {
     return errorWithCors('Invalid order payload.');
   }

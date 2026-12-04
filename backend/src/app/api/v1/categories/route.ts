@@ -1,13 +1,18 @@
 import { errorWithCors, jsonWithCors, optionsResponse } from '@/lib/cors';
-import { getDb } from '@/lib/store';
+import { prisma } from '@/lib/prisma';
+import { serializeCategory } from '@/lib/serializers';
+
+export const dynamic = 'force-dynamic';
 
 export async function OPTIONS() {
   return optionsResponse();
 }
 
 export async function GET() {
-  const db = getDb();
-  return jsonWithCors({ categories: db.categories });
+  const categories = await prisma.category.findMany({
+    orderBy: { createdAt: 'asc' },
+  });
+  return jsonWithCors({ categories: categories.map(serializeCategory) });
 }
 
 export async function POST(request: Request) {
@@ -23,15 +28,15 @@ export async function POST(request: Request) {
       return errorWithCors('Both title and imageUrl are required.');
     }
 
-    const db = getDb();
-    const category = {
-      id: `cat_${Date.now()}`,
-      title,
-      imageUrl,
-    };
-    db.categories.push(category);
+    const category = await prisma.category.create({
+      data: {
+        id: `cat_${Date.now()}`,
+        title,
+        imageUrl,
+      },
+    });
 
-    return jsonWithCors({ category }, 201);
+    return jsonWithCors({ category: serializeCategory(category) }, 201);
   } catch {
     return errorWithCors('Invalid request body.');
   }

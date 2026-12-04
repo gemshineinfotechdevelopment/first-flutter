@@ -1,13 +1,18 @@
 import { errorWithCors, jsonWithCors, optionsResponse } from '@/lib/cors';
-import { getDb } from '@/lib/store';
+import { prisma } from '@/lib/prisma';
+import { serializeContact } from '@/lib/serializers';
+
+export const dynamic = 'force-dynamic';
 
 export async function OPTIONS() {
   return optionsResponse();
 }
 
 export async function GET() {
-  const db = getDb();
-  return jsonWithCors({ contacts: db.contacts });
+  const contacts = await prisma.contactInquiry.findMany({
+    orderBy: { createdAt: 'desc' },
+  });
+  return jsonWithCors({ contacts: contacts.map(serializeContact) });
 }
 
 export async function POST(request: Request) {
@@ -29,28 +34,26 @@ export async function POST(request: Request) {
       return errorWithCors('Name, email, subject, and message are required.');
     }
 
-    const db = getDb();
     const referenceId = `HR-${Date.now().toString().slice(-5)}`;
-    const inquiry = {
-      id: `con_${Date.now()}`,
-      referenceId,
-      name: body.name.trim(),
-      email: body.email.trim(),
-      phone: body.phone?.trim() || '',
-      subject: body.subject.trim(),
-      message: body.message.trim(),
-      status: 'New' as const,
-      createdAt: new Date().toISOString(),
-    };
-
-    db.contacts.unshift(inquiry);
+    const inquiry = await prisma.contactInquiry.create({
+      data: {
+        id: `con_${Date.now()}`,
+        referenceId,
+        name: body.name.trim(),
+        email: body.email.trim(),
+        phone: body.phone?.trim() || '',
+        subject: body.subject.trim(),
+        message: body.message.trim(),
+        status: 'New',
+      },
+    });
 
     return jsonWithCors(
       {
         success: true,
         referenceId,
         message: `Thank you, ${inquiry.name}! Your inquiry has been received. Our team will respond shortly.`,
-        inquiry,
+        inquiry: serializeContact(inquiry),
       },
       201,
     );

@@ -18,7 +18,7 @@ export interface HungryRedDatabase {
   contacts: ContactInquiry[];
 }
 
-const seedDatabase = (): HungryRedDatabase => ({
+export const seedDatabase = (): HungryRedDatabase => ({
   locations: [
     { id: 'loc_1', label: 'Home', address: '12, MG Road, Bengaluru' },
     { id: 'loc_2', label: 'Work', address: '420 Tech Park Phase 2, Indiranagar' },

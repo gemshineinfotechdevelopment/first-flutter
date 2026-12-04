@@ -1,30 +1,44 @@
 import { jsonWithCors, optionsResponse } from '@/lib/cors';
-import { getDb } from '@/lib/store';
+import { prisma } from '@/lib/prisma';
+import { serializeOrder } from '@/lib/serializers';
+
+export const dynamic = 'force-dynamic';
 
 export async function OPTIONS() {
   return optionsResponse();
 }
 
 export async function GET() {
-  const db = getDb();
-  const totalRevenue = db.orders
+  const [
+    orders,
+    totalRestaurants,
+    totalDishes,
+    totalCategories,
+    openInquiries,
+  ] = await Promise.all([
+    prisma.order.findMany({ orderBy: { createdAt: 'desc' } }),
+    prisma.restaurant.count(),
+    prisma.foodItem.count(),
+    prisma.category.count(),
+    prisma.contactInquiry.count({ where: { status: 'New' } }),
+  ]);
+
+  const totalRevenue = orders
     .filter((order) => order.status !== 'Cancelled')
     .reduce((sum, order) => sum + order.totalAmount, 0);
 
-  const activeOrders = db.orders.filter(
+  const activeOrders = orders.filter(
     (order) => order.status !== 'Delivered' && order.status !== 'Cancelled',
   ).length;
 
-  const openInquiries = db.contacts.filter((c) => c.status === 'New').length;
-
   return jsonWithCors({
     totalRevenue,
-    totalOrders: db.orders.length,
+    totalOrders: orders.length,
     activeOrders,
-    totalRestaurants: db.restaurants.length,
-    totalDishes: db.foodItems.length,
-    totalCategories: db.categories.length,
+    totalRestaurants,
+    totalDishes,
+    totalCategories,
     openInquiries,
-    recentOrders: db.orders.slice(0, 5),
+    recentOrders: orders.slice(0, 5).map(serializeOrder),
   });
 }
