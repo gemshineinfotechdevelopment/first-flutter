@@ -1,6 +1,6 @@
 import { errorWithCors, jsonWithCors, optionsResponse } from '@/lib/cors';
-import { prisma } from '@/lib/prisma';
 import { serializeOrder } from '@/lib/serializers';
+import { getSupabase } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,10 +9,24 @@ export async function OPTIONS() {
 }
 
 export async function GET() {
-  const orders = await prisma.order.findMany({
-    orderBy: { createdAt: 'desc' },
-  });
-  return jsonWithCors({ orders: orders.map(serializeOrder) });
+  try {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('orders')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      return errorWithCors(error.message, 500);
+    }
+
+    return jsonWithCors({ orders: (data ?? []).map(serializeOrder) });
+  } catch (err) {
+    return errorWithCors(
+      err instanceof Error ? err.message : 'Failed to load orders.',
+      500,
+    );
+  }
 }
 
 export async function POST(request: Request) {
@@ -30,20 +44,27 @@ export async function POST(request: Request) {
       return errorWithCors('customerName and itemsSummary are required.');
     }
 
-    const order = await prisma.order.create({
-      data: {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('orders')
+      .insert({
         id: `ORD-${Math.floor(1050 + Math.random() * 8900)}`,
-        customerName: body.customerName.trim(),
-        customerPhone: body.customerPhone?.trim() || '+91 90000 00000',
+        customer_name: body.customerName.trim(),
+        customer_phone: body.customerPhone?.trim() || '+91 90000 00000',
         address: body.address?.trim() || '12, MG Road, Bengaluru',
-        restaurantName: body.restaurantName?.trim() || 'Hungry Red Kitchen',
-        itemsSummary: body.itemsSummary.trim(),
-        totalAmount: Number(body.totalAmount ?? 0),
+        restaurant_name: body.restaurantName?.trim() || 'Hungry Red Kitchen',
+        items_summary: body.itemsSummary.trim(),
+        total_amount: Number(body.totalAmount ?? 0),
         status: 'Pending',
-      },
-    });
+      })
+      .select('*')
+      .single();
 
-    return jsonWithCors({ order: serializeOrder(order) }, 201);
+    if (error) {
+      return errorWithCors(error.message, 500);
+    }
+
+    return jsonWithCors({ order: serializeOrder(data) }, 201);
   } catch {
     return errorWithCors('Invalid order payload.');
   }

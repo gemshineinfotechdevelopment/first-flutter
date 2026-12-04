@@ -1,5 +1,5 @@
 import { jsonWithCors, optionsResponse } from '@/lib/cors';
-import { prisma } from '@/lib/prisma';
+import { getSupabase } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,19 +9,30 @@ export async function OPTIONS() {
 
 export async function GET() {
   try {
-    await prisma.$queryRaw`SELECT 1`;
+    const supabase = getSupabase();
+    const { error } = await supabase.from('categories').select('id').limit(1);
+
+    if (error) {
+      throw error;
+    }
+
     return jsonWithCors({
       status: 'ok',
       service: 'hungry-red-nextjs-api',
       database: 'connected',
       timestamp: new Date().toISOString(),
     });
-  } catch {
+  } catch (err) {
+    const message =
+      err && typeof err === 'object' && 'message' in err
+        ? String((err as { message: unknown }).message)
+        : 'Database connection failed';
     return jsonWithCors(
       {
         status: 'error',
         service: 'hungry-red-nextjs-api',
         database: 'disconnected',
+        error: message,
         timestamp: new Date().toISOString(),
       },
       503,

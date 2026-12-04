@@ -1,6 +1,6 @@
 import { errorWithCors, jsonWithCors, optionsResponse } from '@/lib/cors';
-import { prisma } from '@/lib/prisma';
 import { serializeFoodItem } from '@/lib/serializers';
+import { getSupabase } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,10 +9,24 @@ export async function OPTIONS() {
 }
 
 export async function GET() {
-  const dishes = await prisma.foodItem.findMany({
-    orderBy: { createdAt: 'desc' },
-  });
-  return jsonWithCors({ dishes: dishes.map(serializeFoodItem) });
+  try {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('food_items')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      return errorWithCors(error.message, 500);
+    }
+
+    return jsonWithCors({ dishes: (data ?? []).map(serializeFoodItem) });
+  } catch (err) {
+    return errorWithCors(
+      err instanceof Error ? err.message : 'Failed to load dishes.',
+      500,
+    );
+  }
 }
 
 export async function POST(request: Request) {
@@ -38,30 +52,38 @@ export async function POST(request: Request) {
       return errorWithCors('Dish name, category, and price are required.');
     }
 
-    const dish = await prisma.foodItem.create({
-      data: {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('food_items')
+      .insert({
         id: `food_${Date.now()}`,
         name: body.name.trim(),
-        imageUrl:
+        image_url:
           body.imageUrl?.trim() ||
           'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=600&q=80',
         price: Number(body.price),
-        originalPrice: body.originalPrice ? Number(body.originalPrice) : null,
+        original_price: body.originalPrice ? Number(body.originalPrice) : null,
         rating: Number(body.rating ?? 4.6),
-        badgeLabel: body.badgeLabel?.trim() || null,
+        review_count_label: null,
+        badge_label: body.badgeLabel?.trim() || null,
         category: body.category.trim(),
-        restaurantName: body.restaurantName?.trim() || 'Hungry Red Kitchen',
+        restaurant_name: body.restaurantName?.trim() || 'Hungry Red Kitchen',
         description:
           body.description?.trim() || 'Freshly prepared with signature spices',
-        isVeg: Boolean(body.isVeg ?? true),
-        isSpecial: Boolean(body.isSpecial),
-        isRecommended: Boolean(body.isRecommended ?? true),
-        isTrending: Boolean(body.isTrending),
-        prepTime: body.prepTime?.trim() || '20 min',
-      },
-    });
+        is_veg: Boolean(body.isVeg ?? true),
+        is_special: Boolean(body.isSpecial),
+        is_recommended: Boolean(body.isRecommended ?? true),
+        is_trending: Boolean(body.isTrending),
+        prep_time: body.prepTime?.trim() || '20 min',
+      })
+      .select('*')
+      .single();
 
-    return jsonWithCors({ dish: serializeFoodItem(dish) }, 201);
+    if (error) {
+      return errorWithCors(error.message, 500);
+    }
+
+    return jsonWithCors({ dish: serializeFoodItem(data) }, 201);
   } catch {
     return errorWithCors('Invalid dish payload.');
   }

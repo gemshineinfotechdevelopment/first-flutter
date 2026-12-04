@@ -1,6 +1,6 @@
 import { errorWithCors, jsonWithCors, optionsResponse } from '@/lib/cors';
-import { prisma } from '@/lib/prisma';
 import { serializeFoodItem } from '@/lib/serializers';
+import { getSupabase, type Database } from '@/lib/supabase';
 
 export async function OPTIONS() {
   return optionsResponse();
@@ -23,33 +23,40 @@ export async function PATCH(
       badgeLabel: string;
     }>;
 
-    const existing = await prisma.foodItem.findUnique({ where: { id } });
-    if (!existing) {
+    const updates: Database['public']['Tables']['food_items']['Update'] = {
+      ...(body.name !== undefined ? { name: body.name.trim() } : {}),
+      ...(body.price !== undefined ? { price: Number(body.price) } : {}),
+      ...(body.originalPrice !== undefined
+        ? {
+            original_price:
+              body.originalPrice === null ? null : Number(body.originalPrice),
+          }
+        : {}),
+      ...(body.isVeg !== undefined ? { is_veg: body.isVeg } : {}),
+      ...(body.isSpecial !== undefined ? { is_special: body.isSpecial } : {}),
+      ...(body.isRecommended !== undefined
+        ? { is_recommended: body.isRecommended }
+        : {}),
+      ...(body.isTrending !== undefined ? { is_trending: body.isTrending } : {}),
+      ...(body.badgeLabel !== undefined
+        ? { badge_label: body.badgeLabel.trim() || null }
+        : {}),
+    };
+
+    const supabase = getSupabase();
+    const { data: dish, error } = await supabase
+      .from('food_items')
+      .update(updates)
+      .eq('id', id)
+      .select('*')
+      .maybeSingle();
+
+    if (error) {
+      return errorWithCors(error.message, 500);
+    }
+    if (!dish) {
       return errorWithCors('Dish not found.', 404);
     }
-
-    const dish = await prisma.foodItem.update({
-      where: { id },
-      data: {
-        ...(body.name !== undefined ? { name: body.name.trim() } : {}),
-        ...(body.price !== undefined ? { price: Number(body.price) } : {}),
-        ...(body.originalPrice !== undefined
-          ? {
-              originalPrice:
-                body.originalPrice === null ? null : Number(body.originalPrice),
-            }
-          : {}),
-        ...(body.isVeg !== undefined ? { isVeg: body.isVeg } : {}),
-        ...(body.isSpecial !== undefined ? { isSpecial: body.isSpecial } : {}),
-        ...(body.isRecommended !== undefined
-          ? { isRecommended: body.isRecommended }
-          : {}),
-        ...(body.isTrending !== undefined ? { isTrending: body.isTrending } : {}),
-        ...(body.badgeLabel !== undefined
-          ? { badgeLabel: body.badgeLabel.trim() || null }
-          : {}),
-      },
-    });
 
     return jsonWithCors({ dish: serializeFoodItem(dish) });
   } catch {
@@ -61,13 +68,28 @@ export async function DELETE(
   _request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const { id } = await context.params;
-  const existing = await prisma.foodItem.findUnique({ where: { id } });
+  try {
+    const { id } = await context.params;
+    const supabase = getSupabase();
+    const { data: removed, error } = await supabase
+      .from('food_items')
+      .delete()
+      .eq('id', id)
+      .select('*')
+      .maybeSingle();
 
-  if (!existing) {
-    return errorWithCors('Dish not found.', 404);
+    if (error) {
+      return errorWithCors(error.message, 500);
+    }
+    if (!removed) {
+      return errorWithCors('Dish not found.', 404);
+    }
+
+    return jsonWithCors({ deleted: serializeFoodItem(removed) });
+  } catch (err) {
+    return errorWithCors(
+      err instanceof Error ? err.message : 'Failed to delete dish.',
+      500,
+    );
   }
-
-  const removed = await prisma.foodItem.delete({ where: { id } });
-  return jsonWithCors({ deleted: serializeFoodItem(removed) });
 }

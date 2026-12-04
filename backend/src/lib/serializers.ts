@@ -1,4 +1,13 @@
 import type {
+  BannerRow,
+  CategoryRow,
+  ContactInquiryRow,
+  DeliveryLocationRow,
+  FoodItemRow,
+  OrderRow,
+  RestaurantRow,
+} from '@/lib/supabase';
+import type {
   Banner,
   Category,
   ContactInquiry,
@@ -9,41 +18,26 @@ import type {
   Restaurant,
 } from '@/types/hungry-red';
 
-export function serializeCategory(row: {
-  id: string;
-  title: string;
-  imageUrl: string;
-}): Category {
+export function serializeCategory(row: CategoryRow): Category {
   return {
     id: row.id,
     title: row.title,
-    imageUrl: row.imageUrl,
+    imageUrl: row.image_url,
   };
 }
 
-export function serializeBanner(row: {
-  id: string;
-  title: string;
-  subtitle: string;
-  badgeText: string;
-  promoCode: string;
-  imageUrl: string;
-}): Banner {
+export function serializeBanner(row: BannerRow): Banner {
   return {
     id: row.id,
     title: row.title,
     subtitle: row.subtitle,
-    badgeText: row.badgeText,
-    promoCode: row.promoCode,
-    imageUrl: row.imageUrl,
+    badgeText: row.badge_text,
+    promoCode: row.promo_code,
+    imageUrl: row.image_url,
   };
 }
 
-export function serializeLocation(row: {
-  id: string;
-  label: string;
-  address: string;
-}): DeliveryLocation {
+export function serializeLocation(row: DeliveryLocationRow): DeliveryLocation {
   return {
     id: row.id,
     label: row.label,
@@ -51,116 +45,67 @@ export function serializeLocation(row: {
   };
 }
 
-export function serializeRestaurant(row: {
-  id: string;
-  name: string;
-  imageUrl: string;
-  rating: number;
-  reviewCount: number;
-  deliveryTime: string;
-  cuisine: string;
-  deliveryInfo: string;
-  discountTag: string | null;
-  distance: string;
-  isPromoted: boolean;
-}): Restaurant {
+export function serializeRestaurant(row: RestaurantRow): Restaurant {
   return {
     id: row.id,
     name: row.name,
-    imageUrl: row.imageUrl,
+    imageUrl: row.image_url,
     rating: row.rating,
-    reviewCount: row.reviewCount,
-    deliveryTime: row.deliveryTime,
+    reviewCount: row.review_count,
+    deliveryTime: row.delivery_time,
     cuisine: row.cuisine,
-    deliveryInfo: row.deliveryInfo,
-    ...(row.discountTag ? { discountTag: row.discountTag } : {}),
+    deliveryInfo: row.delivery_info,
+    ...(row.discount_tag ? { discountTag: row.discount_tag } : {}),
     distance: row.distance,
-    isPromoted: row.isPromoted,
+    isPromoted: row.is_promoted,
   };
 }
 
-export function serializeFoodItem(row: {
-  id: string;
-  name: string;
-  imageUrl: string;
-  price: number;
-  originalPrice: number | null;
-  rating: number;
-  reviewCountLabel: string | null;
-  badgeLabel: string | null;
-  category: string;
-  restaurantName: string;
-  description: string;
-  isVeg: boolean;
-  isTrending: boolean;
-  isRecommended: boolean;
-  isSpecial: boolean;
-  prepTime: string;
-}): FoodItem {
+export function serializeFoodItem(row: FoodItemRow): FoodItem {
   return {
     id: row.id,
     name: row.name,
-    imageUrl: row.imageUrl,
+    imageUrl: row.image_url,
     price: row.price,
-    ...(row.originalPrice !== null ? { originalPrice: row.originalPrice } : {}),
+    ...(row.original_price !== null ? { originalPrice: row.original_price } : {}),
     rating: row.rating,
-    ...(row.reviewCountLabel ? { reviewCountLabel: row.reviewCountLabel } : {}),
-    ...(row.badgeLabel ? { badgeLabel: row.badgeLabel } : {}),
+    ...(row.review_count_label ? { reviewCountLabel: row.review_count_label } : {}),
+    ...(row.badge_label ? { badgeLabel: row.badge_label } : {}),
     category: row.category,
-    restaurantName: row.restaurantName,
+    restaurantName: row.restaurant_name,
     description: row.description,
-    isVeg: row.isVeg,
-    isTrending: row.isTrending,
-    isRecommended: row.isRecommended,
-    isSpecial: row.isSpecial,
-    prepTime: row.prepTime,
+    isVeg: row.is_veg,
+    isTrending: row.is_trending,
+    isRecommended: row.is_recommended,
+    isSpecial: row.is_special,
+    prepTime: row.prep_time,
   };
 }
 
-export function serializeOrder(row: {
-  id: string;
-  customerName: string;
-  customerPhone: string;
-  address: string;
-  restaurantName: string;
-  itemsSummary: string;
-  totalAmount: number;
-  status: string;
-  createdAt: Date;
-}): OrderRecord {
+export function serializeOrder(row: OrderRow): OrderRecord {
   return {
     id: row.id,
-    customerName: row.customerName,
-    customerPhone: row.customerPhone,
+    customerName: row.customer_name,
+    customerPhone: row.customer_phone,
     address: row.address,
-    restaurantName: row.restaurantName,
-    itemsSummary: row.itemsSummary,
-    totalAmount: row.totalAmount,
+    restaurantName: row.restaurant_name,
+    itemsSummary: row.items_summary,
+    totalAmount: row.total_amount,
     status: row.status as OrderStatus,
-    createdAt: row.createdAt.toISOString(),
+    createdAt: row.created_at,
   };
 }
 
-export function serializeContact(row: {
-  id: string;
-  referenceId: string;
-  name: string;
-  email: string;
-  phone: string;
-  subject: string;
-  message: string;
-  status: string;
-  createdAt: Date;
-}): ContactInquiry {
+export function serializeContact(row: ContactInquiryRow): ContactInquiry {
   return {
     id: row.id,
-    referenceId: row.referenceId,
+    referenceId: row.reference_id,
     name: row.name,
     email: row.email,
     phone: row.phone,
     subject: row.subject,
     message: row.message,
     status: row.status as 'New' | 'Resolved',
-    createdAt: row.createdAt.toISOString(),
+    createdAt: row.created_at,
   };
 }

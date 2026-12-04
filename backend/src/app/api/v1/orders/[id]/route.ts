@@ -1,6 +1,6 @@
 import { errorWithCors, jsonWithCors, optionsResponse } from '@/lib/cors';
-import { prisma } from '@/lib/prisma';
 import { serializeOrder } from '@/lib/serializers';
+import { getSupabase } from '@/lib/supabase';
 import type { OrderStatus } from '@/types/hungry-red';
 
 const validStatuses: OrderStatus[] = [
@@ -27,15 +27,21 @@ export async function PATCH(
       return errorWithCors('Valid order status is required.');
     }
 
-    const existing = await prisma.order.findUnique({ where: { id } });
-    if (!existing) {
+    const supabase = getSupabase();
+    const { data: order, error } = await supabase
+      .from('orders')
+      .update({ status: body.status })
+      .eq('id', id)
+      .select('*')
+      .maybeSingle();
+
+    if (error) {
+      return errorWithCors(error.message, 500);
+    }
+    if (!order) {
       return errorWithCors('Order not found.', 404);
     }
 
-    const order = await prisma.order.update({
-      where: { id },
-      data: { status: body.status },
-    });
     return jsonWithCors({ order: serializeOrder(order) });
   } catch {
     return errorWithCors('Invalid order status payload.');

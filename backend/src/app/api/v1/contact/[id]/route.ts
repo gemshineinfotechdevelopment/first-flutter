@@ -1,6 +1,6 @@
 import { errorWithCors, jsonWithCors, optionsResponse } from '@/lib/cors';
-import { prisma } from '@/lib/prisma';
 import { serializeContact } from '@/lib/serializers';
+import { getSupabase } from '@/lib/supabase';
 
 export async function OPTIONS() {
   return optionsResponse();
@@ -17,15 +17,21 @@ export async function PATCH(
       return errorWithCors('Status must be New or Resolved.');
     }
 
-    const existing = await prisma.contactInquiry.findUnique({ where: { id } });
-    if (!existing) {
+    const supabase = getSupabase();
+    const { data: inquiry, error } = await supabase
+      .from('contact_inquiries')
+      .update({ status: body.status })
+      .eq('id', id)
+      .select('*')
+      .maybeSingle();
+
+    if (error) {
+      return errorWithCors(error.message, 500);
+    }
+    if (!inquiry) {
       return errorWithCors('Inquiry not found.', 404);
     }
 
-    const inquiry = await prisma.contactInquiry.update({
-      where: { id },
-      data: { status: body.status },
-    });
     return jsonWithCors({ inquiry: serializeContact(inquiry) });
   } catch {
     return errorWithCors('Invalid inquiry status update.');

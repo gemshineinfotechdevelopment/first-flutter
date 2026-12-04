@@ -1,6 +1,6 @@
 import { errorWithCors, jsonWithCors, optionsResponse } from '@/lib/cors';
-import { prisma } from '@/lib/prisma';
 import { serializeContact } from '@/lib/serializers';
+import { getSupabase } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,10 +9,24 @@ export async function OPTIONS() {
 }
 
 export async function GET() {
-  const contacts = await prisma.contactInquiry.findMany({
-    orderBy: { createdAt: 'desc' },
-  });
-  return jsonWithCors({ contacts: contacts.map(serializeContact) });
+  try {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('contact_inquiries')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      return errorWithCors(error.message, 500);
+    }
+
+    return jsonWithCors({ contacts: (data ?? []).map(serializeContact) });
+  } catch (err) {
+    return errorWithCors(
+      err instanceof Error ? err.message : 'Failed to load inquiries.',
+      500,
+    );
+  }
 }
 
 export async function POST(request: Request) {
@@ -35,18 +49,25 @@ export async function POST(request: Request) {
     }
 
     const referenceId = `HR-${Date.now().toString().slice(-5)}`;
-    const inquiry = await prisma.contactInquiry.create({
-      data: {
+    const supabase = getSupabase();
+    const { data: inquiry, error } = await supabase
+      .from('contact_inquiries')
+      .insert({
         id: `con_${Date.now()}`,
-        referenceId,
+        reference_id: referenceId,
         name: body.name.trim(),
         email: body.email.trim(),
         phone: body.phone?.trim() || '',
         subject: body.subject.trim(),
         message: body.message.trim(),
         status: 'New',
-      },
-    });
+      })
+      .select('*')
+      .single();
+
+    if (error) {
+      return errorWithCors(error.message, 500);
+    }
 
     return jsonWithCors(
       {

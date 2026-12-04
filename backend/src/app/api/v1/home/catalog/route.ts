@@ -1,5 +1,4 @@
-import { jsonWithCors, optionsResponse } from '@/lib/cors';
-import { prisma } from '@/lib/prisma';
+import { errorWithCors, jsonWithCors, optionsResponse } from '@/lib/cors';
 import {
   serializeBanner,
   serializeCategory,
@@ -7,6 +6,7 @@ import {
   serializeLocation,
   serializeRestaurant,
 } from '@/lib/serializers';
+import { getSupabase } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,19 +15,42 @@ export async function OPTIONS() {
 }
 
 export async function GET() {
-  const [banners, categories, restaurants, foodItems, locations] = await Promise.all([
-    prisma.banner.findMany({ orderBy: { createdAt: 'asc' } }),
-    prisma.category.findMany({ orderBy: { createdAt: 'asc' } }),
-    prisma.restaurant.findMany({ orderBy: { createdAt: 'desc' } }),
-    prisma.foodItem.findMany({ orderBy: { createdAt: 'desc' } }),
-    prisma.deliveryLocation.findMany({ orderBy: { createdAt: 'asc' } }),
-  ]);
+  try {
+    const supabase = getSupabase();
+    const [bannersRes, categoriesRes, restaurantsRes, foodItemsRes, locationsRes] =
+      await Promise.all([
+        supabase.from('banners').select('*').order('created_at', { ascending: true }),
+        supabase.from('categories').select('*').order('created_at', { ascending: true }),
+        supabase.from('restaurants').select('*').order('created_at', { ascending: false }),
+        supabase.from('food_items').select('*').order('created_at', { ascending: false }),
+        supabase
+          .from('delivery_locations')
+          .select('*')
+          .order('created_at', { ascending: true }),
+      ]);
 
-  return jsonWithCors({
-    banners: banners.map(serializeBanner),
-    categories: categories.map(serializeCategory),
-    restaurants: restaurants.map(serializeRestaurant),
-    foodItems: foodItems.map(serializeFoodItem),
-    locations: locations.map(serializeLocation),
-  });
+    const firstError =
+      bannersRes.error ||
+      categoriesRes.error ||
+      restaurantsRes.error ||
+      foodItemsRes.error ||
+      locationsRes.error;
+
+    if (firstError) {
+      return errorWithCors(firstError.message, 500);
+    }
+
+    return jsonWithCors({
+      banners: (bannersRes.data ?? []).map(serializeBanner),
+      categories: (categoriesRes.data ?? []).map(serializeCategory),
+      restaurants: (restaurantsRes.data ?? []).map(serializeRestaurant),
+      foodItems: (foodItemsRes.data ?? []).map(serializeFoodItem),
+      locations: (locationsRes.data ?? []).map(serializeLocation),
+    });
+  } catch (err) {
+    return errorWithCors(
+      err instanceof Error ? err.message : 'Failed to load catalog.',
+      500,
+    );
+  }
 }

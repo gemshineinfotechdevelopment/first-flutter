@@ -1,6 +1,6 @@
 import { errorWithCors, jsonWithCors, optionsResponse } from '@/lib/cors';
-import { prisma } from '@/lib/prisma';
 import { serializeRestaurant } from '@/lib/serializers';
+import { getSupabase } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,10 +9,24 @@ export async function OPTIONS() {
 }
 
 export async function GET() {
-  const restaurants = await prisma.restaurant.findMany({
-    orderBy: { createdAt: 'desc' },
-  });
-  return jsonWithCors({ restaurants: restaurants.map(serializeRestaurant) });
+  try {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('restaurants')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      return errorWithCors(error.message, 500);
+    }
+
+    return jsonWithCors({ restaurants: (data ?? []).map(serializeRestaurant) });
+  } catch (err) {
+    return errorWithCors(
+      err instanceof Error ? err.message : 'Failed to load restaurants.',
+      500,
+    );
+  }
 }
 
 export async function POST(request: Request) {
@@ -33,25 +47,32 @@ export async function POST(request: Request) {
       return errorWithCors('Restaurant name and cuisine are required.');
     }
 
-    const restaurant = await prisma.restaurant.create({
-      data: {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('restaurants')
+      .insert({
         id: `rest_${Date.now()}`,
         name: body.name.trim(),
-        imageUrl:
+        image_url:
           body.imageUrl?.trim() ||
           'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80',
         rating: Number(body.rating ?? 4.5),
-        reviewCount: 1,
-        deliveryTime: body.deliveryTime?.trim() || '25-30 min',
+        review_count: 1,
+        delivery_time: body.deliveryTime?.trim() || '25-30 min',
         cuisine: body.cuisine.trim(),
-        deliveryInfo: body.deliveryInfo?.trim() || 'Free delivery above ₹299',
-        discountTag: body.discountTag?.trim() || null,
+        delivery_info: body.deliveryInfo?.trim() || 'Free delivery above ₹299',
+        discount_tag: body.discountTag?.trim() || null,
         distance: body.distance?.trim() || '1.5 km',
-        isPromoted: Boolean(body.isPromoted),
-      },
-    });
+        is_promoted: Boolean(body.isPromoted),
+      })
+      .select('*')
+      .single();
 
-    return jsonWithCors({ restaurant: serializeRestaurant(restaurant) }, 201);
+    if (error) {
+      return errorWithCors(error.message, 500);
+    }
+
+    return jsonWithCors({ restaurant: serializeRestaurant(data) }, 201);
   } catch {
     return errorWithCors('Invalid restaurant payload.');
   }

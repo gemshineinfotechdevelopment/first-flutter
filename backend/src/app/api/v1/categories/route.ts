@@ -1,6 +1,6 @@
 import { errorWithCors, jsonWithCors, optionsResponse } from '@/lib/cors';
-import { prisma } from '@/lib/prisma';
 import { serializeCategory } from '@/lib/serializers';
+import { getSupabase } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,10 +9,24 @@ export async function OPTIONS() {
 }
 
 export async function GET() {
-  const categories = await prisma.category.findMany({
-    orderBy: { createdAt: 'asc' },
-  });
-  return jsonWithCors({ categories: categories.map(serializeCategory) });
+  try {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('categories')
+      .select('*')
+      .order('created_at', { ascending: true });
+
+    if (error) {
+      return errorWithCors(error.message, 500);
+    }
+
+    return jsonWithCors({ categories: (data ?? []).map(serializeCategory) });
+  } catch (err) {
+    return errorWithCors(
+      err instanceof Error ? err.message : 'Failed to load categories.',
+      500,
+    );
+  }
 }
 
 export async function POST(request: Request) {
@@ -28,15 +42,22 @@ export async function POST(request: Request) {
       return errorWithCors('Both title and imageUrl are required.');
     }
 
-    const category = await prisma.category.create({
-      data: {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('categories')
+      .insert({
         id: `cat_${Date.now()}`,
         title,
-        imageUrl,
-      },
-    });
+        image_url: imageUrl,
+      })
+      .select('*')
+      .single();
 
-    return jsonWithCors({ category: serializeCategory(category) }, 201);
+    if (error) {
+      return errorWithCors(error.message, 500);
+    }
+
+    return jsonWithCors({ category: serializeCategory(data) }, 201);
   } catch {
     return errorWithCors('Invalid request body.');
   }

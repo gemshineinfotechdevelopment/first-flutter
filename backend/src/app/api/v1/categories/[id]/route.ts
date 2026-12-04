@@ -1,6 +1,6 @@
 import { errorWithCors, jsonWithCors, optionsResponse } from '@/lib/cors';
-import { prisma } from '@/lib/prisma';
 import { serializeCategory } from '@/lib/serializers';
+import { getSupabase } from '@/lib/supabase';
 
 export async function OPTIONS() {
   return optionsResponse();
@@ -10,13 +10,28 @@ export async function DELETE(
   _request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const { id } = await context.params;
-  const existing = await prisma.category.findUnique({ where: { id } });
+  try {
+    const { id } = await context.params;
+    const supabase = getSupabase();
+    const { data: removed, error } = await supabase
+      .from('categories')
+      .delete()
+      .eq('id', id)
+      .select('*')
+      .maybeSingle();
 
-  if (!existing) {
-    return errorWithCors('Category not found.', 404);
+    if (error) {
+      return errorWithCors(error.message, 500);
+    }
+    if (!removed) {
+      return errorWithCors('Category not found.', 404);
+    }
+
+    return jsonWithCors({ deleted: serializeCategory(removed) });
+  } catch (err) {
+    return errorWithCors(
+      err instanceof Error ? err.message : 'Failed to delete category.',
+      500,
+    );
   }
-
-  const removed = await prisma.category.delete({ where: { id } });
-  return jsonWithCors({ deleted: serializeCategory(removed) });
 }
