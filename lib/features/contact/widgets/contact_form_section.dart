@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -140,10 +141,14 @@ class _ContactFormSectionState extends ConsumerState<ContactFormSection> {
             CustomTextField(
               controller: _phoneController,
               label: 'Phone Number',
-              hintText: '+1 555 010 9988',
+              hintText: 'Enter 10-digit phone number',
               prefixIcon: Icons.phone_outlined,
-              keyboardType: TextInputType.phone,
+              keyboardType: TextInputType.number,
               textInputAction: TextInputAction.next,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(10),
+              ],
               validator: Validators.phone,
             ),
             const SizedBox(height: 14),

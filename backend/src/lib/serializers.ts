@@ -15,6 +15,7 @@ import type {
   FoodItem,
   OrderRecord,
   OrderStatus,
+  PaymentMethod,
   Restaurant,
 } from '@/types/hungry-red';
 
@@ -83,6 +84,9 @@ export function serializeFoodItem(row: FoodItemRow): FoodItem {
 }
 
 export function serializeOrder(row: OrderRow): OrderRecord {
+  const paymentMethod: PaymentMethod =
+    row.payment_method === 'Online Payment' ? 'Online Payment' : 'COD';
+
   return {
     id: row.id,
     customerName: row.customer_name,
@@ -91,6 +95,7 @@ export function serializeOrder(row: OrderRow): OrderRecord {
     restaurantName: row.restaurant_name,
     itemsSummary: row.items_summary,
     totalAmount: row.total_amount,
+    paymentMethod,
     status: row.status as OrderStatus,
     createdAt: row.created_at,
   };

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -19,6 +20,8 @@ class CustomTextField extends StatelessWidget {
     this.onSubmitted,
     this.enabled = true,
     this.obscureText = false,
+    this.inputFormatters,
+    this.maxLength,
   });
 
   final TextEditingController? controller;
@@ -34,6 +37,8 @@ class CustomTextField extends StatelessWidget {
   final ValueChanged<String>? onSubmitted;
   final bool enabled;
   final bool obscureText;
+  final List<TextInputFormatter>? inputFormatters;
+  final int? maxLength;
 
   @override
   Widget build(BuildContext context) {
@@ -63,6 +68,8 @@ class CustomTextField extends StatelessWidget {
           onFieldSubmitted: onSubmitted,
           enabled: enabled,
           obscureText: obscureText,
+          inputFormatters: inputFormatters,
+          maxLength: maxLength,
           style: textTheme.bodyLarge?.copyWith(
             fontSize: 14.5,
             color: AppColors.primaryText,

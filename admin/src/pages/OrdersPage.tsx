@@ -33,9 +33,9 @@ export function OrdersPage({ orders, onStatusChange }: OrdersPageProps) {
             <tr>
               <th>Order ID</th>
               <th>Customer & Address</th>
-              <th>Restaurant</th>
               <th>Items</th>
               <th>Amount</th>
+              <th>Payment</th>
               <th>Status</th>
             </tr>
           </thead>
@@ -49,9 +49,19 @@ export function OrdersPage({ orders, onStatusChange }: OrdersPageProps) {
                     {order.address}
                   </div>
                 </td>
-                <td>{order.restaurantName}</td>
                 <td style={{ maxWidth: 240 }}>{order.itemsSummary}</td>
                 <td style={{ fontWeight: 800 }}>₹{order.totalAmount}</td>
+                <td>
+                  <span
+                    className={`badge ${
+                      order.paymentMethod === 'Online Payment'
+                        ? 'badge-green'
+                        : 'badge-amber'
+                    }`}
+                  >
+                    {order.paymentMethod ?? 'COD'}
+                  </span>
+                </td>
                 <td>
                   <select
                     className="select"

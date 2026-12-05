@@ -38,4 +38,28 @@ class StorageService {
     final limited = existing.take(6).toList();
     return _prefs.setStringList(AppConstants.prefRecentSearches, limited);
   }
+
+  List<String> getPlacedOrderIds() {
+    return _prefs.getStringList(AppConstants.prefPlacedOrderIds) ?? const [];
+  }
+
+  Future<bool> addPlacedOrderId(String orderId) async {
+    final trimmed = orderId.trim();
+    if (trimmed.isEmpty) return false;
+    final existing = List<String>.from(getPlacedOrderIds())
+      ..remove(trimmed)
+      ..insert(0, trimmed);
+    return _prefs.setStringList(
+      AppConstants.prefPlacedOrderIds,
+      existing.take(30).toList(),
+    );
+  }
+
+  String? getLastCustomerPhone() {
+    return _prefs.getString(AppConstants.prefLastCustomerPhone);
+  }
+
+  Future<bool> saveLastCustomerPhone(String phone) {
+    return _prefs.setString(AppConstants.prefLastCustomerPhone, phone.trim());
+  }
 }

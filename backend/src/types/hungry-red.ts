@@ -59,6 +59,8 @@ export type OrderStatus =
   | 'Delivered'
   | 'Cancelled';
 
+export type PaymentMethod = 'COD' | 'Online Payment';
+
 export interface OrderRecord {
   id: string;
   customerName: string;
@@ -67,6 +69,7 @@ export interface OrderRecord {
   restaurantName: string;
   itemsSummary: string;
   totalAmount: number;
+  paymentMethod: PaymentMethod;
   status: OrderStatus;
   createdAt: string;
 }

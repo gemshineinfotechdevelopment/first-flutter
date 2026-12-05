@@ -5,7 +5,6 @@ import type {
   FoodItem,
   OrderRecord,
   OrderStatus,
-  Restaurant,
 } from '../types';
 
 export const API_BASE_URL =
@@ -50,35 +49,11 @@ export const adminApi = {
   deleteCategory: (id: string) =>
     request<{ deleted: Category }>(`/categories/${id}`, { method: 'DELETE' }),
 
-  getRestaurants: () => request<{ restaurants: Restaurant[] }>('/restaurants'),
-  createRestaurant: (payload: {
-    name: string;
-    cuisine: string;
-    deliveryTime: string;
-    deliveryInfo: string;
-    discountTag?: string;
-    imageUrl?: string;
-    isPromoted?: boolean;
-  }) =>
-    request<{ restaurant: Restaurant }>('/restaurants', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  updateRestaurant: (id: string, payload: Partial<Restaurant>) =>
-    request<{ restaurant: Restaurant }>(`/restaurants/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    }),
-  deleteRestaurant: (id: string) =>
-    request<{ deleted: Restaurant }>(`/restaurants/${id}`, {
-      method: 'DELETE',
-    }),
-
   getDishes: () => request<{ dishes: FoodItem[] }>('/dishes'),
   createDish: (payload: {
     name: string;
     category: string;
-    restaurantName: string;
+    restaurantName?: string;
     price: number;
     originalPrice?: number;
     prepTime: string;

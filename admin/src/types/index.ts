@@ -1,7 +1,6 @@
 export type AdminTab =
   | 'dashboard'
   | 'orders'
-  | 'restaurants'
   | 'dishes'
   | 'categories'
   | 'contacts';
@@ -10,20 +9,6 @@ export interface Category {
   id: string;
   title: string;
   imageUrl: string;
-}
-
-export interface Restaurant {
-  id: string;
-  name: string;
-  imageUrl: string;
-  rating: number;
-  reviewCount: number;
-  deliveryTime: string;
-  cuisine: string;
-  deliveryInfo: string;
-  discountTag?: string;
-  distance: string;
-  isPromoted: boolean;
 }
 
 export interface FoodItem {
@@ -51,6 +36,8 @@ export type OrderStatus =
   | 'Delivered'
   | 'Cancelled';
 
+export type PaymentMethod = 'COD' | 'Online Payment';
+
 export interface OrderRecord {
   id: string;
   customerName: string;
@@ -59,6 +46,7 @@ export interface OrderRecord {
   restaurantName: string;
   itemsSummary: string;
   totalAmount: number;
+  paymentMethod?: PaymentMethod;
   status: OrderStatus;
   createdAt: string;
 }
@@ -79,7 +67,6 @@ export interface DashboardStats {
   totalRevenue: number;
   totalOrders: number;
   activeOrders: number;
-  totalRestaurants: number;
   totalDishes: number;
   totalCategories: number;
   openInquiries: number;

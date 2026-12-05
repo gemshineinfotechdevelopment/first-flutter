@@ -8,7 +8,6 @@ interface DishesPageProps {
   onCreate: (payload: {
     name: string;
     category: string;
-    restaurantName: string;
     price: number;
     originalPrice?: number;
     prepTime: string;
@@ -17,6 +16,7 @@ interface DishesPageProps {
     badgeLabel?: string;
     imageUrl?: string;
   }) => Promise<void>;
+  onToggleVeg: (id: string, isVeg: boolean) => Promise<void>;
   onToggleSpecial: (id: string, isSpecial: boolean) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }
@@ -25,15 +25,13 @@ export function DishesPage({
   dishes,
   categories,
   onCreate,
+  onToggleVeg,
   onToggleSpecial,
   onDelete,
 }: DishesPageProps) {
   const [name, setName] = useState('');
   const [category, setCategory] = useState(
     categories[0]?.title ?? 'South Indian',
-  );
-  const [restaurantName, setRestaurantName] = useState(
-    'Nizam Royal Biryani House',
   );
   const [price, setPrice] = useState('199');
   const [originalPrice, setOriginalPrice] = useState('');
@@ -42,7 +40,14 @@ export function DishesPage({
   const [imageUrl, setImageUrl] = useState('');
   const [isVeg, setIsVeg] = useState(true);
   const [isSpecial, setIsSpecial] = useState(false);
+  const [dietFilter, setDietFilter] = useState<'all' | 'veg' | 'non-veg'>('all');
   const [saving, setSaving] = useState(false);
+
+  const visibleDishes = dishes.filter((dish) => {
+    if (dietFilter === 'veg') return dish.isVeg;
+    if (dietFilter === 'non-veg') return !dish.isVeg;
+    return true;
+  });
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -52,7 +57,6 @@ export function DishesPage({
       await onCreate({
         name: name.trim(),
         category,
-        restaurantName: restaurantName.trim(),
         price: Number(price),
         originalPrice: originalPrice ? Number(originalPrice) : undefined,
         prepTime: prepTime.trim(),
@@ -101,12 +105,6 @@ export function DishesPage({
           </select>
           <input
             className="input"
-            placeholder="Restaurant Name"
-            value={restaurantName}
-            onChange={(e) => setRestaurantName(e.target.value)}
-          />
-          <input
-            className="input"
             type="number"
             min="1"
             placeholder="Price (₹) *"
@@ -151,14 +149,26 @@ export function DishesPage({
             flexWrap: 'wrap',
           }}
         >
-          <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13.5, fontWeight: 600 }}>
-            <input
-              type="checkbox"
-              checked={isVeg}
-              onChange={(e) => setIsVeg(e.target.checked)}
-            />
-            Pure Veg
-          </label>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>
+              <input
+                type="radio"
+                name="dishDiet"
+                checked={isVeg}
+                onChange={() => setIsVeg(true)}
+              />
+              <span className="badge badge-green">Veg</span>
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>
+              <input
+                type="radio"
+                name="dishDiet"
+                checked={!isVeg}
+                onChange={() => setIsVeg(false)}
+              />
+              <span className="badge badge-red">Non-Veg</span>
+            </label>
+          </div>
           <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13.5, fontWeight: 600 }}>
             <input
               type="checkbox"
@@ -177,8 +187,34 @@ export function DishesPage({
       <div className="card">
         <div className="card-header">
           <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>
-            Menu Items ({dishes.length})
+            Menu Items ({visibleDishes.length})
           </h2>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className={`btn ${dietFilter === 'all' ? 'btn-primary' : 'btn-outline'}`}
+              style={{ padding: '6px 12px', fontSize: 12 }}
+              onClick={() => setDietFilter('all')}
+            >
+              All ({dishes.length})
+            </button>
+            <button
+              type="button"
+              className={`btn ${dietFilter === 'veg' ? 'btn-primary' : 'btn-outline'}`}
+              style={{ padding: '6px 12px', fontSize: 12 }}
+              onClick={() => setDietFilter('veg')}
+            >
+              Veg ({dishes.filter((d) => d.isVeg).length})
+            </button>
+            <button
+              type="button"
+              className={`btn ${dietFilter === 'non-veg' ? 'btn-primary' : 'btn-outline'}`}
+              style={{ padding: '6px 12px', fontSize: 12 }}
+              onClick={() => setDietFilter('non-veg')}
+            >
+              Non-Veg ({dishes.filter((d) => !d.isVeg).length})
+            </button>
+          </div>
         </div>
 
         <div className="table-wrap">
@@ -194,7 +230,7 @@ export function DishesPage({
               </tr>
             </thead>
             <tbody>
-              {dishes.map((dish) => (
+              {visibleDishes.map((dish) => (
                 <tr key={dish.id}>
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -202,7 +238,7 @@ export function DishesPage({
                       <div>
                         <div style={{ fontWeight: 700 }}>{dish.name}</div>
                         <div style={{ fontSize: 12, color: 'var(--hr-muted)' }}>
-                          {dish.restaurantName} • {dish.prepTime}
+                          {dish.prepTime}
                         </div>
                       </div>
                     </div>
@@ -226,13 +262,17 @@ export function DishesPage({
                     )}
                   </td>
                   <td>
-                    <span
+                    <button
+                      type="button"
                       className={`badge ${
                         dish.isVeg ? 'badge-green' : 'badge-red'
                       }`}
+                      style={{ border: 'none', cursor: 'pointer' }}
+                      title="Click to switch Veg / Non-Veg"
+                      onClick={() => onToggleVeg(dish.id, !dish.isVeg)}
                     >
                       {dish.isVeg ? 'Veg' : 'Non-Veg'}
-                    </span>
+                    </button>
                   </td>
                   <td>
                     <button

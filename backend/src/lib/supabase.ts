@@ -67,6 +67,7 @@ export type OrderRow = {
   restaurant_name: string;
   items_summary: string;
   total_amount: number;
+  payment_method?: string | null;
   status: string;
   created_at: string;
 };

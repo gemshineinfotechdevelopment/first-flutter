@@ -2,7 +2,6 @@ import {
   IndianRupee,
   MessageSquare,
   ShoppingBag,
-  Store,
   UtensilsCrossed,
 } from 'lucide-react';
 import type { AdminTab, DashboardStats } from '../types';
@@ -29,12 +28,6 @@ export function DashboardPage({ stats, onNavigate }: DashboardPageProps) {
       value: `${stats.activeOrders} / ${stats.totalOrders}`,
       icon: ShoppingBag,
       tab: 'orders' as AdminTab,
-    },
-    {
-      label: 'Partner Restaurants',
-      value: `${stats.totalRestaurants}`,
-      icon: Store,
-      tab: 'restaurants' as AdminTab,
     },
     {
       label: 'Menu Dishes',
@@ -106,7 +99,7 @@ export function DashboardPage({ stats, onNavigate }: DashboardPageProps) {
               Recent Orders
             </h2>
             <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--hr-muted)' }}>
-              Live status across Hungry Red partner kitchens
+              Live status across Hungry Red orders
             </p>
           </div>
           <button
@@ -124,7 +117,6 @@ export function DashboardPage({ stats, onNavigate }: DashboardPageProps) {
               <tr>
                 <th>Order ID</th>
                 <th>Customer</th>
-                <th>Restaurant</th>
                 <th>Items</th>
                 <th>Total</th>
                 <th>Status</th>
@@ -135,7 +127,6 @@ export function DashboardPage({ stats, onNavigate }: DashboardPageProps) {
                 <tr key={order.id}>
                   <td style={{ fontWeight: 700 }}>{order.id}</td>
                   <td>{order.customerName}</td>
-                  <td>{order.restaurantName}</td>
                   <td style={{ color: 'var(--hr-muted)' }}>
                     {order.itemsSummary}
                   </td>

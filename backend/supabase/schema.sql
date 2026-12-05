@@ -67,9 +67,13 @@ create table if not exists public.orders (
   restaurant_name text not null,
   items_summary text not null,
   total_amount double precision not null,
+  payment_method text not null default 'COD',
   status text not null default 'Pending',
   created_at timestamptz not null default now()
 );
+
+alter table public.orders
+  add column if not exists payment_method text not null default 'COD';
 
 create table if not exists public.contact_inquiries (
   id text primary key,

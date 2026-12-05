@@ -6,7 +6,7 @@ class Validators {
     r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
   );
 
-  static final RegExp _phoneRegex = RegExp(r'^[0-9+\-\s()]{7,15}$');
+  static final RegExp _phoneRegex = RegExp(r'^\d{10}$');
 
   static String? requiredField(String? value, String fieldName) {
     if (value == null || value.trim().isEmpty) {
@@ -37,10 +37,10 @@ class Validators {
 
   static String? phone(String? value) {
     if (value == null || value.trim().isEmpty) {
-      return 'Please enter your phone number';
+      return 'Please enter your 10-digit phone number';
     }
     if (!_phoneRegex.hasMatch(value.trim())) {
-      return 'Please enter a valid phone number';
+      return 'Phone number must be exactly 10 digits';
     }
     return null;
   }

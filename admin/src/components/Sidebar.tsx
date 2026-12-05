@@ -3,7 +3,6 @@ import {
   LogOut,
   MessageSquare,
   ShoppingBag,
-  Store,
   Tags,
   UtensilsCrossed,
 } from 'lucide-react';
@@ -22,7 +21,6 @@ interface SidebarProps {
 const navItems: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'orders', label: 'Live Orders', icon: ShoppingBag },
-  { id: 'restaurants', label: 'Restaurants', icon: Store },
   { id: 'dishes', label: 'Food Menu', icon: UtensilsCrossed },
   { id: 'categories', label: 'Categories', icon: Tags },
   { id: 'contacts', label: 'Inquiries', icon: MessageSquare },

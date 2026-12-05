@@ -26,6 +26,8 @@ class AppConstants {
   static const String prefSelectedLocation = 'selected_delivery_location';
   static const String prefFavoriteRestaurantIds = 'favorite_restaurant_ids';
   static const String prefRecentSearches = 'recent_searches';
+  static const String prefPlacedOrderIds = 'placed_order_ids';
+  static const String prefLastCustomerPhone = 'last_customer_phone';
 
   // Layout & Spacing tokens
   static const double spacingXs = 4.0;

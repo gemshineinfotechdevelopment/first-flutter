@@ -12,7 +12,6 @@ interface TopbarProps {
 const tabTitles: Record<AdminTab, string> = {
   dashboard: 'Dashboard Overview',
   orders: 'Live Order Management',
-  restaurants: 'Partner Restaurants',
   dishes: 'Food Menu & Specials',
   categories: 'Food Categories',
   contacts: 'Customer Inquiries',

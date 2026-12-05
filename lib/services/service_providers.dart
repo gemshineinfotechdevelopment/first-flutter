@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api_client.dart';
 import 'contact_service.dart';
 import 'food_service.dart';
+import 'order_service.dart';
 import 'storage_service.dart';
 
 /// Overridden at app startup in `main.dart` with the initialized instance.
@@ -30,4 +31,9 @@ final foodServiceProvider = Provider<FoodService>((ref) {
 final contactServiceProvider = Provider<ContactService>((ref) {
   final apiClient = ref.watch(apiClientProvider);
   return ContactService(apiClient);
+});
+
+final orderServiceProvider = Provider<OrderService>((ref) {
+  final apiClient = ref.watch(apiClientProvider);
+  return OrderService(apiClient);
 });

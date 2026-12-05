@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/about/screens/about_screen.dart';
 import '../../features/contact/screens/contact_screen.dart';
 import '../../features/home/screens/home_screen.dart';
+import '../../features/orders/screens/order_history_screen.dart';
 import '../../shared/widgets/bottom_navigation.dart';
 import 'app_routes.dart';
 
@@ -25,6 +26,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 name: 'home',
                 pageBuilder: (context, state) => const NoTransitionPage(
                   child: HomeScreen(),
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.orderHistory,
+                name: 'orders',
+                pageBuilder: (context, state) => const NoTransitionPage(
+                  child: OrderHistoryScreen(),
                 ),
               ),
             ],

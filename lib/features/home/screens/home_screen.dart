@@ -6,6 +6,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/models/food_item_model.dart';
+import '../../../shared/models/order_model.dart';
 import '../../../shared/models/restaurant_model.dart';
 import '../../../shared/widgets/category_card.dart';
 import '../../../shared/widgets/custom_button.dart';
@@ -14,6 +15,7 @@ import '../../../shared/widgets/promotional_banner.dart';
 import '../../../shared/widgets/restaurant_card.dart';
 import '../../../shared/widgets/section_title.dart';
 import '../providers/home_provider.dart';
+import '../widgets/cart_checkout_sheet.dart';
 import '../widgets/home_header.dart';
 import '../widgets/home_search_bar.dart';
 import '../widgets/horizontal_food_list_card.dart';
@@ -88,6 +90,65 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  void _openCartCheckout(HomeState state) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => CartCheckoutSheet(
+        initialAddress: state.activeLocation.address,
+        onOrderPlaced: _showOrderConfirmed,
+      ),
+    );
+  }
+
+  void _showOrderConfirmed(OrderModel order) {
+    AppSnackbar.showSuccess(
+      context,
+      'Order ${order.id} placed! Status: ${order.status}',
+    );
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Row(
+          children: [
+            Icon(Icons.check_circle_rounded, color: AppColors.success),
+            SizedBox(width: 8),
+            Text('Order Confirmed!'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Order ID: ${order.id}'),
+            const SizedBox(height: 6),
+            Text('Items: ${order.itemsSummary}'),
+            const SizedBox(height: 6),
+            Text('Total: ₹${order.totalAmount.toStringAsFixed(0)}'),
+            const SizedBox(height: 6),
+            Text('Payment: ${order.paymentMethod}'),
+            const SizedBox(height: 6),
+            Text('Delivering to: ${order.address}'),
+            const SizedBox(height: 6),
+            Text('Status: ${order.status}'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final homeState = ref.watch(homeProvider);
@@ -100,6 +161,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
+      bottomNavigationBar: homeState.totalCartItems > 0
+          ? _FloatingCartBar(
+              itemCount: homeState.totalCartItems,
+              totalAmount: homeState.cartTotal,
+              onTap: () => _openCartCheckout(homeState),
+            )
+          : null,
       body: SafeArea(
         child: RefreshIndicator(
           color: AppColors.primary,
@@ -645,6 +713,74 @@ class _ErrorState extends StatelessWidget {
           const SizedBox(height: 16),
           CustomButton(title: 'Retry', onPressed: onRetry),
         ],
+      ),
+    );
+  }
+}
+
+class _FloatingCartBar extends StatelessWidget {
+  const _FloatingCartBar({
+    required this.itemCount,
+    required this.totalAmount,
+    required this.onTap,
+  });
+
+  final int itemCount;
+  final double totalAmount;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+        child: Material(
+          color: AppColors.primary,
+          borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+          elevation: 4,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.shopping_bag_outlined,
+                    color: AppColors.white,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      '$itemCount ${itemCount == 1 ? 'item' : 'items'} • ₹${totalAmount.toStringAsFixed(0)}',
+                      style: const TextStyle(
+                        color: AppColors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14.5,
+                      ),
+                    ),
+                  ),
+                  const Text(
+                    'Checkout',
+                    style: TextStyle(
+                      color: AppColors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14.5,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    color: AppColors.white,
+                    size: 18,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

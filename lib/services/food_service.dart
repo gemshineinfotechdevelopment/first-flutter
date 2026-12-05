@@ -1,4 +1,3 @@
-import '../core/constants/mock_data.dart';
 import '../shared/models/banner_model.dart';
 import '../shared/models/category_model.dart';
 import '../shared/models/food_item_model.dart';
@@ -23,42 +22,31 @@ class HomeCatalogData {
   final List<LocationModel> locations;
 }
 
-/// Service handling food, category, and restaurant data retrieval.
-/// Fetches live data from the Next.js `/home/catalog` endpoint and gracefully
-/// falls back to [MockData] if the local API server is offline.
+/// Service handling food, category, and restaurant data retrieval
+/// directly from the Next.js `/home/catalog` endpoint.
 class FoodService {
   const FoodService(this._apiClient);
 
   final ApiClient _apiClient;
 
   Future<HomeCatalogData> fetchHomeCatalog() async {
-    try {
-      final response = await _apiClient.get<Map<String, dynamic>>(
-        '/home/catalog',
-      );
-      final data = response.data;
-      if (data != null) {
-        return HomeCatalogData(
-          banners: _parseList(data['banners'], BannerModel.fromJson),
-          categories: _parseList(data['categories'], CategoryModel.fromJson),
-          restaurants: _parseList(
-            data['restaurants'],
-            RestaurantModel.fromJson,
-          ),
-          foodItems: _parseList(data['foodItems'], FoodItemModel.fromJson),
-          locations: _parseList(data['locations'], LocationModel.fromJson),
-        );
-      }
-    } catch (_) {
-      // Fallback to local mock catalog when Next.js API is not running.
+    final response = await _apiClient.get<Map<String, dynamic>>(
+      '/home/catalog',
+    );
+    final data = response.data;
+    if (data == null) {
+      throw const ApiException(message: 'Empty response from catalog server.');
     }
 
-    return const HomeCatalogData(
-      banners: MockData.banners,
-      categories: MockData.categories,
-      restaurants: MockData.restaurants,
-      foodItems: MockData.foodItems,
-      locations: MockData.locations,
+    return HomeCatalogData(
+      banners: _parseList(data['banners'], BannerModel.fromJson),
+      categories: _parseList(data['categories'], CategoryModel.fromJson),
+      restaurants: _parseList(
+        data['restaurants'],
+        RestaurantModel.fromJson,
+      ),
+      foodItems: _parseList(data['foodItems'], FoodItemModel.fromJson),
+      locations: _parseList(data['locations'], LocationModel.fromJson),
     );
   }
 

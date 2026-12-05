@@ -7,7 +7,6 @@ import { ContactsPage } from './pages/ContactsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { DishesPage } from './pages/DishesPage';
 import { OrdersPage } from './pages/OrdersPage';
-import { RestaurantsPage } from './pages/RestaurantsPage';
 import { adminApi } from './services/api';
 import type {
   AdminTab,
@@ -16,7 +15,6 @@ import type {
   DashboardStats,
   FoodItem,
   OrderRecord,
-  Restaurant,
 } from './types';
 
 export function App() {
@@ -30,7 +28,6 @@ export function App() {
 
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
-  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [dishes, setDishes] = useState<FoodItem[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [contacts, setContacts] = useState<ContactInquiry[]>([]);
@@ -39,11 +36,10 @@ export function App() {
     setLoading(true);
     setError(null);
     try {
-      const [statsRes, ordersRes, restRes, dishRes, catRes, contactRes] =
+      const [statsRes, ordersRes, dishRes, catRes, contactRes] =
         await Promise.all([
           adminApi.getStats(),
           adminApi.getOrders(),
-          adminApi.getRestaurants(),
           adminApi.getDishes(),
           adminApi.getCategories(),
           adminApi.getContacts(),
@@ -51,7 +47,6 @@ export function App() {
 
       setStats(statsRes);
       setOrders(ordersRes.orders);
-      setRestaurants(restRes.restaurants);
       setDishes(dishRes.dishes);
       setCategories(catRes.categories);
       setContacts(contactRes.contacts);
@@ -133,30 +128,16 @@ export function App() {
             />
           )}
 
-          {activeTab === 'restaurants' && (
-            <RestaurantsPage
-              restaurants={restaurants}
-              onCreate={async (payload) => {
-                await adminApi.createRestaurant(payload);
-                await loadAll();
-              }}
-              onTogglePromoted={async (id, isPromoted) => {
-                await adminApi.updateRestaurant(id, { isPromoted });
-                await loadAll();
-              }}
-              onDelete={async (id) => {
-                await adminApi.deleteRestaurant(id);
-                await loadAll();
-              }}
-            />
-          )}
-
           {activeTab === 'dishes' && (
             <DishesPage
               dishes={dishes}
               categories={categories}
               onCreate={async (payload) => {
                 await adminApi.createDish(payload);
+                await loadAll();
+              }}
+              onToggleVeg={async (id, isVeg) => {
+                await adminApi.updateDish(id, { isVeg });
                 await loadAll();
               }}
               onToggleSpecial={async (id, isSpecial) => {

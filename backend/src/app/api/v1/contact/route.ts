@@ -39,6 +39,8 @@ export async function POST(request: Request) {
       message?: string;
     };
 
+    const phone = body.phone?.trim() || '';
+
     if (
       !body.name?.trim() ||
       !body.email?.trim() ||
@@ -46,6 +48,10 @@ export async function POST(request: Request) {
       !body.message?.trim()
     ) {
       return errorWithCors('Name, email, subject, and message are required.');
+    }
+
+    if (!/^\d{10}$/.test(phone)) {
+      return errorWithCors('Phone number must be exactly 10 digits.');
     }
 
     const referenceId = `HR-${Date.now().toString().slice(-5)}`;
@@ -57,7 +63,7 @@ export async function POST(request: Request) {
         reference_id: referenceId,
         name: body.name.trim(),
         email: body.email.trim(),
-        phone: body.phone?.trim() || '',
+        phone,
         subject: body.subject.trim(),
         message: body.message.trim(),
         status: 'New',

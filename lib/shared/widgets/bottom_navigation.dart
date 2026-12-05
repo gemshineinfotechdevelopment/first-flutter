@@ -35,6 +35,11 @@ class BottomNavigation extends StatelessWidget {
       activeIcon: Icons.home_rounded,
     ),
     BottomNavItemData(
+      label: 'Orders',
+      icon: Icons.receipt_long_outlined,
+      activeIcon: Icons.receipt_long_rounded,
+    ),
+    BottomNavItemData(
       label: 'About',
       icon: Icons.info_outline_rounded,
       activeIcon: Icons.info_rounded,

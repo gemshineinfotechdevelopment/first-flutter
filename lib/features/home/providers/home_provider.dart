@@ -1,12 +1,23 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/mock_data.dart';
 import '../../../services/service_providers.dart';
 import '../../../shared/models/banner_model.dart';
 import '../../../shared/models/category_model.dart';
 import '../../../shared/models/food_item_model.dart';
 import '../../../shared/models/location_model.dart';
+import '../../../shared/models/order_model.dart';
 import '../../../shared/models/restaurant_model.dart';
+import '../../orders/providers/orders_provider.dart';
+
+/// Represents a single dish line in the customer's cart.
+class CartLineItem {
+  const CartLineItem({required this.dish, required this.quantity});
+
+  final FoodItemModel dish;
+  final int quantity;
+
+  double get lineTotal => dish.price * quantity;
+}
 
 /// Immutable UI state for the Home screen.
 class HomeState {
@@ -45,9 +56,41 @@ class HomeState {
   int get totalCartItems =>
       cartCounts.values.fold(0, (sum, count) => sum + count);
 
+  List<CartLineItem> get cartItems {
+    if (cartCounts.isEmpty) return const [];
+    final dishById = {for (final item in foodItems) item.id: item};
+    final lines = <CartLineItem>[];
+    for (final entry in cartCounts.entries) {
+      if (entry.value <= 0) continue;
+      final dish = dishById[entry.key];
+      if (dish != null) {
+        lines.add(CartLineItem(dish: dish, quantity: entry.value));
+      }
+    }
+    return lines;
+  }
+
+  double get cartTotal =>
+      cartItems.fold(0.0, (sum, item) => sum + item.lineTotal);
+
+  String get cartItemsSummary => cartItems
+      .map((item) => '${item.quantity}x ${item.dish.name}')
+      .join(', ');
+
+  String get cartRestaurantName {
+    final names = cartItems.map((e) => e.dish.restaurantName).toSet();
+    if (names.isEmpty) return 'Hungry Red Kitchen';
+    if (names.length == 1) return names.first;
+    return '${names.first} + ${names.length - 1} more';
+  }
+
   LocationModel get activeLocation {
     if (locations.isEmpty) {
-      return MockData.locations.first;
+      return const LocationModel(
+        id: 'loc_1',
+        label: 'Home',
+        address: 'Select delivery location',
+      );
     }
     return locations.firstWhere(
       (loc) => loc.id == selectedLocationId,
@@ -254,6 +297,50 @@ class HomeNotifier extends Notifier<HomeState> {
     final updated = Map<String, int>.from(state.cartCounts);
     updated[dishId] = (updated[dishId] ?? 0) + 1;
     state = state.copyWith(cartCounts: updated);
+  }
+
+  void decrementDishFromCart(String dishId) {
+    final updated = Map<String, int>.from(state.cartCounts);
+    final current = updated[dishId] ?? 0;
+    if (current <= 1) {
+      updated.remove(dishId);
+    } else {
+      updated[dishId] = current - 1;
+    }
+    state = state.copyWith(cartCounts: updated);
+  }
+
+  void clearCart() {
+    state = state.copyWith(cartCounts: const {});
+  }
+
+  Future<OrderModel> submitOrder({
+    required String customerName,
+    required String customerPhone,
+    required String address,
+    String paymentMethod = 'COD',
+  }) async {
+    final itemsSummary = state.cartItemsSummary;
+    if (itemsSummary.isEmpty) {
+      throw StateError('Cart is empty.');
+    }
+
+    final orderService = ref.read(orderServiceProvider);
+    final created = await orderService.placeOrder(
+      customerName: customerName,
+      customerPhone: customerPhone,
+      address: address,
+      restaurantName: state.cartRestaurantName,
+      itemsSummary: itemsSummary,
+      totalAmount: state.cartTotal,
+      paymentMethod: paymentMethod,
+    );
+    final storage = ref.read(storageServiceProvider);
+    await storage.addPlacedOrderId(created.id);
+    await storage.saveLastCustomerPhone(customerPhone);
+    ref.read(ordersProvider.notifier).recordPlacedOrder(created);
+    clearCart();
+    return created;
   }
 }
 
